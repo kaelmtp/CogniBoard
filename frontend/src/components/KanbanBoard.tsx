@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -13,11 +13,15 @@ import {
 } from "@dnd-kit/core";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import { getBoard, updateBoard } from "@/lib/boardApi";
+import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
 export const KanbanBoard = () => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+  const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isLoadingBoard, setIsLoadingBoard] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -25,7 +29,48 @@ export const KanbanBoard = () => {
     })
   );
 
-  const cardsById = useMemo(() => board.cards, [board.cards]);
+  useEffect(() => {
+    let isActive = true;
+
+    getBoard()
+      .then((loadedBoard) => {
+        if (isActive) {
+          setBoard(loadedBoard);
+          setLoadError(null);
+        }
+      })
+      .catch(() => {
+        if (isActive) {
+          setLoadError("Unable to load board.");
+        }
+      })
+      .finally(() => {
+        if (isActive) {
+          setIsLoadingBoard(false);
+        }
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  const cardsById = useMemo(() => board?.cards ?? {}, [board?.cards]);
+
+  const commitBoard = (updater: (currentBoard: BoardData) => BoardData) => {
+    setBoard((currentBoard) => {
+      if (!currentBoard) {
+        return currentBoard;
+      }
+
+      const nextBoard = updater(currentBoard);
+      setSaveError(null);
+      void updateBoard(nextBoard).catch(() => {
+        setSaveError("Unable to save board.");
+      });
+      return nextBoard;
+    });
+  };
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -39,14 +84,14 @@ export const KanbanBoard = () => {
       return;
     }
 
-    setBoard((prev) => ({
+    commitBoard((prev) => ({
       ...prev,
       columns: moveCard(prev.columns, active.id as string, over.id as string),
     }));
   };
 
   const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
+    commitBoard((prev) => ({
       ...prev,
       columns: prev.columns.map((column) =>
         column.id === columnId ? { ...column, title } : column
@@ -56,7 +101,7 @@ export const KanbanBoard = () => {
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
     const id = createId("card");
-    setBoard((prev) => ({
+    commitBoard((prev) => ({
       ...prev,
       cards: {
         ...prev.cards,
@@ -71,7 +116,7 @@ export const KanbanBoard = () => {
   };
 
   const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
+    commitBoard((prev) => {
       return {
         ...prev,
         cards: Object.fromEntries(
@@ -89,7 +134,39 @@ export const KanbanBoard = () => {
     });
   };
 
+  const handleEditCard = (
+    cardId: string,
+    updates: { title?: string; details?: string }
+  ) => {
+    commitBoard((prev) => ({
+      ...prev,
+      cards: {
+        ...prev.cards,
+        [cardId]: {
+          ...prev.cards[cardId],
+          ...updates,
+        },
+      },
+    }));
+  };
+
   const activeCard = activeCardId ? cardsById[activeCardId] : null;
+
+  if (isLoadingBoard) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+        Loading board
+      </main>
+    );
+  }
+
+  if (loadError || !board) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6 text-sm font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+        {loadError ?? "Unable to load board."}
+      </main>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden">
@@ -116,10 +193,15 @@ export const KanbanBoard = () => {
                 Focus
               </p>
               <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. Five columns. Zero clutter.
+                One board. {board.columns.length} columns. Zero clutter.
               </p>
             </div>
           </div>
+          {saveError && (
+            <p className="text-sm font-semibold text-[var(--purple-secondary)]">
+              {saveError}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-4">
             {board.columns.map((column) => (
               <div
@@ -148,6 +230,7 @@ export const KanbanBoard = () => {
                 onRename={handleRenameColumn}
                 onAddCard={handleAddCard}
                 onDeleteCard={handleDeleteCard}
+                onEditCard={handleEditCard}
               />
             ))}
           </section>

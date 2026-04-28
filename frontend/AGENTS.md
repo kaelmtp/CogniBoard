@@ -17,29 +17,30 @@ Thư mục này chứa demo Kanban frontend-only hiện có. Đây là một Nex
 - `src/app/page.tsx` render Kanban board.
 - `src/app/layout.tsx` định nghĩa app metadata và fonts.
 - `src/app/globals.css` định nghĩa project color variables và global styles.
-- `src/components/KanbanBoard.tsx` sở hữu board state hiện tại và drag/drop behavior.
+- `src/components/KanbanBoard.tsx` load board state từ backend, persist board changes, và xử lý drag/drop behavior.
 - `src/components/AppShell.tsx` kiểm tra backend session, hiển thị login screen, và render Kanban sau khi authenticated.
 - `src/components/LoginForm.tsx` render form đăng nhập MVP.
 - `src/components/KanbanColumn.tsx` render một droppable column với rename input và new-card form.
 - `src/components/KanbanCard.tsx` render một draggable card và delete button.
 - `src/components/KanbanCardPreview.tsx` render drag overlay preview.
 - `src/components/NewCardForm.tsx` xử lý thêm card trong một column.
-- `src/lib/kanban.ts` định nghĩa board types, demo data, ID creation, và card movement logic.
+- `src/lib/kanban.ts` định nghĩa board types, default/demo data, ID creation, và card movement logic.
+- `src/lib/boardApi.ts` định nghĩa client nhỏ cho `GET /api/board` và `PUT /api/board`.
 - `src/test/` chứa Vitest setup files.
 - `tests/kanban.spec.ts` chứa Playwright e2e tests.
 
 ## Behavior hiện tại
 
-- Board chỉ chạy client-side.
-- Initial data đến từ `src/lib/kanban.ts`.
-- Board state được giữ trong React state bên trong `KanbanBoard`.
+- Board load dữ liệu từ backend `GET /api/board` sau khi user authenticated.
+- Initial/default data vẫn nằm trong `src/lib/kanban.ts` và backend seed, nhưng frontend không tự dùng làm source of truth khi render board.
+- Board state được giữ trong React state bên trong `KanbanBoard` và persist qua `PUT /api/board` sau thay đổi.
 - `next.config.ts` dùng `output: "export"` để tạo static build trong `out/`.
 - Columns có thể được rename.
-- Cards có thể được add và remove.
+- Cards có thể được add, edit, và remove.
 - Cards có thể được move bằng drag and drop.
 - Có login screen dùng hardcoded MVP credentials `user` / `password`.
 - Session được kiểm tra qua backend API và HTTP-only cookie.
-- Chưa có backend API integration.
+- Backend board API đã được tích hợp.
 - Chưa có AI chat sidebar.
 
 ## Lưu ý phát triển frontend

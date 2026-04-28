@@ -1,18 +1,66 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import type { BoardData } from "@/lib/kanban";
 
-const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
+const apiBoard: BoardData = {
+  columns: [
+    { id: "col-api", title: "API Backlog", cardIds: ["card-api"] },
+    { id: "col-empty", title: "Empty", cardIds: [] },
+  ],
+  cards: {
+    "card-api": {
+      id: "card-api",
+      title: "Loaded card",
+      details: "Loaded from backend.",
+    },
+  },
+};
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 describe("KanbanBoard", () => {
-  it("renders five columns", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("shows loading state while loading the board", () => {
+    vi.spyOn(global, "fetch").mockReturnValue(new Promise<Response>(() => {}));
+
     render(<KanbanBoard />);
-    expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
+
+    expect(screen.getByText(/loading board/i)).toBeVisible();
+  });
+
+  it("renders board data loaded from the API", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue(jsonResponse(apiBoard));
+
+    render(<KanbanBoard />);
+
+    expect(await screen.findByDisplayValue("Loaded card")).toBeVisible();
+    expect(screen.getAllByTestId(/column-/i)).toHaveLength(2);
+    expect(screen.queryByText("Align roadmap themes")).not.toBeInTheDocument();
+  });
+
+  it("shows an error state when the board fails to load", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValue(new Response(null, { status: 500 }));
+
+    render(<KanbanBoard />);
+
+    expect(await screen.findByText(/unable to load board/i)).toBeVisible();
   });
 
   it("renames a column", async () => {
+    vi.spyOn(global, "fetch")
+      .mockResolvedValueOnce(jsonResponse(apiBoard))
+      .mockResolvedValue(jsonResponse(apiBoard));
+
     render(<KanbanBoard />);
-    const column = getFirstColumn();
+    const column = await screen.findByTestId("column-col-api");
     const input = within(column).getByLabelText("Column title");
     await userEvent.clear(input);
     await userEvent.type(input, "New Name");
@@ -20,8 +68,12 @@ describe("KanbanBoard", () => {
   });
 
   it("adds and removes a card", async () => {
+    vi.spyOn(global, "fetch")
+      .mockResolvedValueOnce(jsonResponse(apiBoard))
+      .mockResolvedValue(jsonResponse(apiBoard));
+
     render(<KanbanBoard />);
-    const column = getFirstColumn();
+    const column = await screen.findByTestId("column-col-api");
     const addButton = within(column).getByRole("button", {
       name: /add a card/i,
     });
@@ -34,7 +86,7 @@ describe("KanbanBoard", () => {
 
     await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
 
-    expect(within(column).getByText("New card")).toBeInTheDocument();
+    expect(within(column).getByDisplayValue("New card")).toBeInTheDocument();
 
     const deleteButton = within(column).getByRole("button", {
       name: /delete new card/i,
@@ -42,5 +94,74 @@ describe("KanbanBoard", () => {
     await userEvent.click(deleteButton);
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
+  });
+
+  it("saves board changes after a column rename", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(jsonResponse(apiBoard))
+      .mockResolvedValue(jsonResponse(apiBoard));
+
+    render(<KanbanBoard />);
+
+    const input = within(await screen.findByTestId("column-col-api")).getByLabelText(
+      "Column title"
+    );
+    await userEvent.clear(input);
+    await userEvent.type(input, "Saved Name");
+
+    await vi.waitFor(() => {
+      const lastCall = fetchMock.mock.calls.at(-1);
+      expect(lastCall?.[0]).toBe("/api/board");
+      expect(lastCall?.[1]).toEqual(expect.objectContaining({ method: "PUT" }));
+      expect(JSON.parse(lastCall?.[1]?.body as string).columns[0].title).toBe(
+        "Saved Name"
+      );
+    });
+  });
+
+  it("edits a card and saves the updated board", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(jsonResponse(apiBoard))
+      .mockResolvedValue(jsonResponse(apiBoard));
+
+    render(<KanbanBoard />);
+
+    const card = await screen.findByTestId("card-card-api");
+    const titleInput = within(card).getByLabelText("Card title");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Edited card");
+
+    await vi.waitFor(() => {
+      const lastCall = fetchMock.mock.calls.at(-1);
+      expect(lastCall?.[1]).toEqual(expect.objectContaining({ method: "PUT" }));
+      expect(JSON.parse(lastCall?.[1]?.body as string).cards["card-api"].title).toBe(
+        "Edited card"
+      );
+    });
+  });
+
+  it("expands card details instead of showing an inner scrollbar", async () => {
+    vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(
+      96
+    );
+    vi.spyOn(global, "fetch").mockResolvedValue(
+      jsonResponse({
+        ...apiBoard,
+        cards: {
+          "card-api": {
+            ...apiBoard.cards["card-api"],
+            details:
+              "This is a longer card description that needs more than three lines in the card.",
+          },
+        },
+      })
+    );
+
+    render(<KanbanBoard />);
+
+    const detailsInput = await screen.findByLabelText("Card details");
+    expect(detailsInput).toHaveStyle({ height: "96px", overflowY: "hidden" });
   });
 });

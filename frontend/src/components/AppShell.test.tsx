@@ -10,6 +10,12 @@ const jsonResponse = (body: unknown, status = 200) =>
 
 const emptyResponse = (status: number) => new Response(null, { status });
 
+const boardResponse = () =>
+  jsonResponse({
+    columns: [{ id: "col-test", title: "Test", cardIds: [] }],
+    cards: {},
+  });
+
 describe("AppShell", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -28,7 +34,8 @@ describe("AppShell", () => {
     const fetchMock = vi
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(emptyResponse(401))
-      .mockResolvedValueOnce(jsonResponse({ username: "user" }));
+      .mockResolvedValueOnce(jsonResponse({ username: "user" }))
+      .mockResolvedValueOnce(boardResponse());
 
     render(<AppShell />);
 
@@ -38,7 +45,7 @@ describe("AppShell", () => {
 
     expect(await screen.findByRole("heading", { name: "Kanban Studio" })).toBeVisible();
     expect(screen.getByRole("button", { name: /log out/i })).toBeVisible();
-    expect(fetchMock).toHaveBeenLastCalledWith(
+    expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/login",
       expect.objectContaining({
         method: "POST",
@@ -65,6 +72,7 @@ describe("AppShell", () => {
   it("logs out and returns to the login screen", async () => {
     vi.spyOn(global, "fetch")
       .mockResolvedValueOnce(jsonResponse({ username: "user" }))
+      .mockResolvedValueOnce(boardResponse())
       .mockResolvedValueOnce(jsonResponse({ status: "ok" }));
 
     render(<AppShell />);

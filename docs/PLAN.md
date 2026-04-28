@@ -231,28 +231,28 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Thêm frontend API client nhỏ cho auth và board requests.
-- [ ] Load board data từ `GET /api/board` sau login.
-- [ ] Thay in-memory-only initial state bằng state load từ backend.
-- [ ] Persist board changes qua `PUT /api/board`.
-- [ ] Hỗ trợ persist column rename.
-- [ ] Hỗ trợ persist card add.
-- [ ] Hỗ trợ persist card edit nếu frontend chưa có.
-- [ ] Hỗ trợ persist card delete.
-- [ ] Hỗ trợ persist drag-and-drop move.
-- [ ] Hiển thị loading state đơn giản trong lúc board data load.
-- [ ] Hiển thị error state đơn giản nếu board load/save fail.
-- [ ] Tránh offline queues, optimistic rollback systems, hoặc multi-board UI phức tạp.
+- [x] Thêm frontend API client nhỏ cho auth và board requests.
+- [x] Load board data từ `GET /api/board` sau login.
+- [x] Thay in-memory-only initial state bằng state load từ backend.
+- [x] Persist board changes qua `PUT /api/board`.
+- [x] Hỗ trợ persist column rename.
+- [x] Hỗ trợ persist card add.
+- [x] Hỗ trợ persist card edit nếu frontend chưa có.
+- [x] Hỗ trợ persist card delete.
+- [x] Hỗ trợ persist drag-and-drop move.
+- [x] Hiển thị loading state đơn giản trong lúc board data load.
+- [x] Hiển thị error state đơn giản nếu board load/save fail.
+- [x] Tránh offline queues, optimistic rollback systems, hoặc multi-board UI phức tạp.
 
 ### Kiểm thử
 
-- [ ] Frontend unit tests cho API client behavior với mocked fetch.
-- [ ] Frontend component tests cho loading và loaded board states.
-- [ ] Frontend component tests cho save calls sau board changes.
-- [ ] E2E test: login, add card, refresh, card vẫn còn.
-- [ ] E2E test: rename column, refresh, tên vẫn còn.
-- [ ] E2E test: move card, refresh, card vẫn ở column mới.
-- [ ] Backend tests vẫn pass.
+- [x] Frontend unit tests cho API client behavior với mocked fetch.
+- [x] Frontend component tests cho loading và loaded board states.
+- [x] Frontend component tests cho save calls sau board changes.
+- [x] E2E test: login, add card, refresh, card vẫn còn.
+- [x] E2E test: rename column, refresh, tên vẫn còn.
+- [x] E2E test: move card, refresh, card vẫn ở column mới.
+- [x] Backend tests vẫn pass.
 
 ### Tiêu chí thành công
 

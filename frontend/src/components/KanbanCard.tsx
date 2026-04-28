@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
@@ -5,10 +6,12 @@ import type { Card } from "@/lib/kanban";
 
 type KanbanCardProps = {
   card: Card;
+  onEdit: (cardId: string, updates: { title?: string; details?: string }) => void;
   onDelete: (cardId: string) => void;
 };
 
-export const KanbanCard = ({ card, onDelete }: KanbanCardProps) => {
+export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
+  const detailsRef = useRef<HTMLTextAreaElement>(null);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: card.id });
 
@@ -16,6 +19,17 @@ export const KanbanCard = ({ card, onDelete }: KanbanCardProps) => {
     transform: CSS.Transform.toString(transform),
     transition,
   };
+
+  useLayoutEffect(() => {
+    const detailsInput = detailsRef.current;
+    if (!detailsInput) {
+      return;
+    }
+
+    detailsInput.style.height = "auto";
+    detailsInput.style.height = `${detailsInput.scrollHeight}px`;
+    detailsInput.style.overflowY = "hidden";
+  }, [card.details]);
 
   return (
     <article
@@ -31,13 +45,21 @@ export const KanbanCard = ({ card, onDelete }: KanbanCardProps) => {
       data-testid={`card-${card.id}`}
     >
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
-            {card.title}
-          </h4>
-          <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
-            {card.details}
-          </p>
+        <div className="min-w-0 flex-1">
+          <input
+            value={card.title}
+            onChange={(event) => onEdit(card.id, { title: event.target.value })}
+            aria-label="Card title"
+            className="w-full bg-transparent font-display text-base font-semibold text-[var(--navy-dark)] outline-none"
+          />
+          <textarea
+            ref={detailsRef}
+            value={card.details}
+            onChange={(event) => onEdit(card.id, { details: event.target.value })}
+            aria-label="Card details"
+            rows={1}
+            className="mt-2 w-full resize-none overflow-hidden bg-transparent text-sm leading-6 text-[var(--gray-text)] outline-none"
+          />
         </div>
         <button
           type="button"
