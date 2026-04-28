@@ -1,8 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
+import type { BoardData } from "../src/lib/kanban";
 
 const shouldMockAuth = !process.env.PLAYWRIGHT_BASE_URL;
 
-const defaultBoard = () => ({
+const defaultBoard = (): BoardData => ({
   columns: [
     { id: "col-backlog", title: "Backlog", cardIds: ["card-1", "card-2"] },
     { id: "col-discovery", title: "Discovery", cardIds: ["card-3"] },
@@ -94,6 +95,26 @@ const resetBoard = async (page: Page) => {
       throw new Error("Unable to reset board.");
     }
   }, defaultBoard());
+};
+
+const boardWithAiCard = () => {
+  const board = defaultBoard();
+  board.columns[0].cardIds.push("card-ai");
+  board.cards["card-ai"] = {
+    id: "card-ai",
+    title: "AI-created card",
+    details: "Added from chat.",
+  };
+  return board;
+};
+
+const boardWithMovedCard = () => {
+  const board = defaultBoard();
+  board.columns[0].cardIds = board.columns[0].cardIds.filter(
+    (cardId) => cardId !== "card-1"
+  );
+  board.columns[4].cardIds.push("card-1");
+  return board;
 };
 
 const signIn = async (page: Page) => {
@@ -217,6 +238,70 @@ test("moves a card between columns", async ({ page }) => {
   );
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+});
+
+test("shows an AI chat response", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/api/ai/chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        message: "I can help with that.",
+        board: null,
+        changeSummary: null,
+      }),
+    });
+  });
+
+  await page.getByLabel(/message ai/i).fill("What can you do?");
+  await page.getByRole("button", { name: /^send$/i }).click();
+
+  await expect(page.getByText("I can help with that.")).toBeVisible();
+});
+
+test("AI chat creates a card and refreshes the board UI", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/api/ai/chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        message: "Created the card.",
+        board: boardWithAiCard(),
+        changeSummary: "Added AI-created card.",
+      }),
+    });
+  });
+
+  await page.getByLabel(/message ai/i).fill("Create a card");
+  await page.getByRole("button", { name: /^send$/i }).click();
+
+  await expect(
+    page.locator('input[aria-label="Card title"][value="AI-created card"]')
+  ).toBeVisible();
+  await expect(page.getByText("Added AI-created card.")).toBeVisible();
+});
+
+test("AI chat moves a card and refreshes the board UI", async ({ page }) => {
+  await signIn(page);
+  await page.route("**/api/ai/chat", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        message: "Moved the card.",
+        board: boardWithMovedCard(),
+        changeSummary: "Moved card-1 to Done.",
+      }),
+    });
+  });
+
+  await page.getByLabel(/message ai/i).fill("Move card-1 to Done");
+  await page.getByRole("button", { name: /^send$/i }).click();
+
+  await expect(page.getByTestId("column-col-done").getByTestId("card-card-1")).toBeVisible();
+  await expect(page.getByText("Moved card-1 to Done.")).toBeVisible();
 });
 
 test("persists a moved card after refresh", async ({ page }) => {

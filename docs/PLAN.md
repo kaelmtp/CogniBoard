@@ -266,22 +266,22 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Load `API_KEY` từ root `.env` trong local development và Docker runtime.
-- [ ] Thêm AI client module nhỏ trong backend.
-- [ ] Configure AI client với:
-  - [ ] Base URL `https://apikey.click/v1`.
-  - [ ] Model `gpt-5.5`.
-  - [ ] Reasoning effort `medium`.
-- [ ] Thêm backend-only test hoặc script route cho connectivity check đơn giản "2+2".
-- [ ] Đảm bảo tests không cần real network calls trừ khi được mark rõ là integration tests.
-- [ ] Ghi lại cách chạy real connectivity check local.
+- [x] Load `API_KEY` từ root `.env` trong local development và Docker runtime.
+- [x] Thêm AI client module nhỏ trong backend.
+- [x] Configure AI client với:
+  - [x] Base URL `https://apikey.click/v1`.
+  - [x] Model `gpt-5.5`.
+  - [x] Reasoning effort `medium`.
+- [x] Thêm backend-only test hoặc script route cho connectivity check đơn giản "2+2".
+- [x] Đảm bảo tests không cần real network calls trừ khi được mark rõ là integration tests.
+- [x] Ghi lại cách chạy real connectivity check local.
 
 ### Kiểm thử
 
-- [ ] Unit test chứng minh AI client build đúng request payload mong đợi.
-- [ ] Unit test chứng minh mocked AI response được parse đúng.
-- [ ] Manual hoặc marked integration test: hỏi "2+2" và xác nhận response đúng.
-- [ ] Xác nhận thiếu `API_KEY` tạo backend error rõ ràng cho AI calls.
+- [x] Unit test chứng minh AI client build đúng request payload mong đợi.
+- [x] Unit test chứng minh mocked AI response được parse đúng.
+- [x] Manual hoặc marked integration test: hỏi "2+2" và xác nhận response đúng.
+- [x] Xác nhận thiếu `API_KEY` tạo backend error rõ ràng cho AI calls.
 
 ### Tiêu chí thành công
 
@@ -295,32 +295,32 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Định nghĩa AI request contract:
-  - [ ] Current board JSON.
-  - [ ] User message.
-  - [ ] Recent conversation history.
-- [ ] Định nghĩa structured AI response schema:
-  - [ ] User-facing assistant message.
-  - [ ] Optional complete updated board JSON.
-  - [ ] Optional summary of board changes.
-- [ ] Instruct AI chỉ trả về valid structured output.
-- [ ] Validate AI responses trước khi apply board updates.
-- [ ] Reject invalid board updates mà không làm hỏng saved board data.
-- [ ] Thêm `POST /api/ai/chat` hoặc authenticated route tương đương.
-- [ ] Lưu đủ conversation history cho current session hoặc board, giữ MVP đơn giản.
-- [ ] Apply valid AI board updates vào SQLite.
-- [ ] Trả về assistant message và updated board cho frontend.
+- [x] Định nghĩa AI request contract:
+  - [x] Current board JSON.
+  - [x] User message.
+  - [x] Recent conversation history.
+- [x] Định nghĩa structured AI response schema:
+  - [x] User-facing assistant message.
+  - [x] Optional complete updated board JSON.
+  - [x] Optional summary of board changes.
+- [x] Instruct AI chỉ trả về valid structured output.
+- [x] Validate AI responses trước khi apply board updates.
+- [x] Reject invalid board updates mà không làm hỏng saved board data.
+- [x] Thêm `POST /api/ai/chat` hoặc authenticated route tương đương.
+- [x] Lưu đủ conversation history cho current session hoặc board, giữ MVP đơn giản.
+- [x] Apply valid AI board updates vào SQLite.
+- [x] Trả về assistant message và updated board cho frontend.
 
 ### Kiểm thử
 
-- [ ] Backend unit test cho AI prompt/request construction.
-- [ ] Backend unit test cho structured response parsing.
-- [ ] Backend unit test cho valid AI board update persistence.
-- [ ] Backend unit test cho invalid AI board update rejection.
-- [ ] Backend API test cho authenticated chat request.
-- [ ] Backend API test chứng minh unauthenticated chat request trả về `401`.
-- [ ] Mocked integration test: user yêu cầu AI tạo card và board JSON update.
-- [ ] Mocked integration test: user yêu cầu AI move card và board JSON update.
+- [x] Backend unit test cho AI prompt/request construction.
+- [x] Backend unit test cho structured response parsing.
+- [x] Backend unit test cho valid AI board update persistence.
+- [x] Backend unit test cho invalid AI board update rejection.
+- [x] Backend API test cho authenticated chat request.
+- [x] Backend API test chứng minh unauthenticated chat request trả về `401`.
+- [x] Mocked integration test: user yêu cầu AI tạo card và board JSON update.
+- [x] Mocked integration test: user yêu cầu AI move card và board JSON update.
 
 ### Tiêu chí thành công
 
@@ -334,34 +334,34 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Thêm sidebar layout hoạt động trên desktop và mobile.
-- [ ] Thêm chat message list.
-- [ ] Thêm message input và submit behavior.
-- [ ] Hiển thị loading state trong lúc chờ AI response.
-- [ ] Hiển thị backend/AI errors rõ ràng và đơn giản.
-- [ ] Gửi user messages tới backend AI chat route.
-- [ ] Hiển thị assistant responses.
-- [ ] Nếu backend trả về updated board, update Kanban UI ngay.
-- [ ] Giữ nguyên các Kanban interactions hiện có.
-- [ ] Giữ styling khớp với project color scheme:
-  - [ ] Accent Yellow `#ecad0a`.
-  - [ ] Blue Primary `#209dd7`.
-  - [ ] Purple Secondary `#753991`.
-  - [ ] Dark Navy `#032147`.
-  - [ ] Gray Text `#888888`.
-- [ ] Tránh thêm multi-board navigation, account settings, hoặc advanced AI configuration.
+- [x] Thêm sidebar layout hoạt động trên desktop và mobile.
+- [x] Thêm chat message list.
+- [x] Thêm message input và submit behavior.
+- [x] Hiển thị loading state trong lúc chờ AI response.
+- [x] Hiển thị backend/AI errors rõ ràng và đơn giản.
+- [x] Gửi user messages tới backend AI chat route.
+- [x] Hiển thị assistant responses.
+- [x] Nếu backend trả về updated board, update Kanban UI ngay.
+- [x] Giữ nguyên các Kanban interactions hiện có.
+- [x] Giữ styling khớp với project color scheme:
+  - [x] Accent Yellow `#ecad0a`.
+  - [x] Blue Primary `#209dd7`.
+  - [x] Purple Secondary `#753991`.
+  - [x] Dark Navy `#032147`.
+  - [x] Gray Text `#888888`.
+- [x] Tránh thêm multi-board navigation, account settings, hoặc advanced AI configuration.
 
 ### Kiểm thử
 
-- [ ] Frontend unit/component test cho sidebar render.
-- [ ] Frontend unit/component test cho sending a message.
-- [ ] Frontend unit/component test cho displaying assistant response.
-- [ ] Frontend unit/component test cho applying returned board updates.
-- [ ] E2E test: login, gửi AI chat message, thấy assistant response.
-- [ ] E2E test với mocked backend: AI tạo card và UI refresh.
-- [ ] E2E test với mocked backend: AI move card và UI refresh.
-- [ ] Full backend test suite pass.
-- [ ] Full frontend unit test suite pass.
+- [x] Frontend unit/component test cho sidebar render.
+- [x] Frontend unit/component test cho sending a message.
+- [x] Frontend unit/component test cho displaying assistant response.
+- [x] Frontend unit/component test cho applying returned board updates.
+- [x] E2E test: login, gửi AI chat message, thấy assistant response.
+- [x] E2E test với mocked backend: AI tạo card và UI refresh.
+- [x] E2E test với mocked backend: AI move card và UI refresh.
+- [x] Full backend test suite pass.
+- [x] Full frontend unit test suite pass.
 
 ### Tiêu chí thành công
 

@@ -142,6 +142,47 @@ describe("KanbanBoard", () => {
     });
   });
 
+  it("shows AI responses and applies returned board updates", async () => {
+    const aiBoard: BoardData = {
+      columns: [
+        {
+          id: "col-api",
+          title: "API Backlog",
+          cardIds: ["card-api", "card-ai"],
+        },
+        { id: "col-empty", title: "Empty", cardIds: [] },
+      ],
+      cards: {
+        ...apiBoard.cards,
+        "card-ai": {
+          id: "card-ai",
+          title: "AI-created card",
+          details: "Added from chat.",
+        },
+      },
+    };
+    vi.spyOn(global, "fetch")
+      .mockResolvedValueOnce(jsonResponse(apiBoard))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          message: "Created the card.",
+          board: aiBoard,
+          changeSummary: "Added AI-created card.",
+        })
+      );
+
+    render(<KanbanBoard />);
+
+    await userEvent.type(
+      await screen.findByLabelText(/message ai/i),
+      "Create a card"
+    );
+    await userEvent.click(screen.getByRole("button", { name: /send/i }));
+
+    expect(await screen.findByText("Created the card.")).toBeVisible();
+    expect(await screen.findByDisplayValue("AI-created card")).toBeVisible();
+  });
+
   it("expands card details instead of showing an inner scrollbar", async () => {
     vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(
       96
