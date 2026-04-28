@@ -165,25 +165,25 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Tạo database design document trong `docs/`.
-- [ ] Định nghĩa tables cho nhiều user trong tương lai nhưng vẫn hỗ trợ MVP user.
-- [ ] Định nghĩa một board cho mỗi user trong MVP.
-- [ ] Lưu board state dưới dạng JSON cho MVP.
-- [ ] Định nghĩa JSON shape cho columns, cards, và card ordering.
-- [ ] Định nghĩa cách tạo initial board cho user mới.
-- [ ] Định nghĩa update rules đơn giản cho board replacement hoặc targeted updates.
-- [ ] Ghi lại database file path và kỳ vọng Docker volume/local persistence.
-- [ ] Yêu cầu user review và approve database approach trước Part 6.
+- [x] Tạo database design document trong `docs/`.
+- [x] Định nghĩa tables cho nhiều user trong tương lai nhưng vẫn hỗ trợ MVP user.
+- [x] Định nghĩa một board cho mỗi user trong MVP.
+- [x] Lưu board state dưới dạng JSON cho MVP.
+- [x] Định nghĩa JSON shape cho columns, cards, và card ordering.
+- [x] Định nghĩa cách tạo initial board cho user mới.
+- [x] Định nghĩa update rules đơn giản cho board replacement hoặc targeted updates.
+- [x] Ghi lại database file path và kỳ vọng Docker volume/local persistence.
+- [x] Yêu cầu user review và approve database approach trước Part 6.
 
 ### Kiểm thử
 
 - Chỉ là tài liệu cho đến khi có approval của user.
 - Kiểm tra thủ công rằng schema đề xuất hỗ trợ:
-  - [ ] Nhiều user về sau.
-  - [ ] Một board cho mỗi user hiện tại.
-  - [ ] Đổi tên column.
-  - [ ] Add, edit, delete, và move card.
-  - [ ] AI-proposed board updates.
+  - [x] Nhiều user về sau.
+  - [x] Một board cho mỗi user hiện tại.
+  - [x] Đổi tên column.
+  - [x] Add, edit, delete, và move card.
+  - [x] AI-proposed board updates.
 
 ### Tiêu chí thành công
 
@@ -196,28 +196,28 @@ Tài liệu này là kế hoạch làm việc cho Project Management MVP chạy 
 
 ### Danh sách công việc
 
-- [ ] Thêm SQLite database initialization khi backend startup hoặc lần truy cập đầu tiên.
-- [ ] Tự tạo database file nếu chưa có.
-- [ ] Tự tạo required tables nếu chưa có.
-- [ ] Seed hoặc lazy-create MVP user.
-- [ ] Tạo default board cho user nếu chưa có board.
-- [ ] Thêm API routes:
-  - [ ] `GET /api/board` trả về board của signed-in user.
-  - [ ] `PUT /api/board` thay thế board của signed-in user bằng JSON đã validate.
-  - [ ] Chỉ thêm targeted endpoints nếu chúng làm giảm complexity; mặc định dùng một board read/write API.
-- [ ] Yêu cầu session cookie auth cho board routes.
-- [ ] Validate board JSON shape tại API boundary.
-- [ ] Giữ database access đơn giản và synchronous trừ khi FastAPI stack được chọn thật sự thiên về async.
+- [x] Thêm SQLite database initialization khi backend startup hoặc lần truy cập đầu tiên.
+- [x] Tự tạo database file nếu chưa có.
+- [x] Tự tạo required tables nếu chưa có.
+- [x] Seed hoặc lazy-create MVP user.
+- [x] Tạo default board cho user nếu chưa có board.
+- [x] Thêm API routes:
+  - [x] `GET /api/board` trả về board của signed-in user.
+  - [x] `PUT /api/board` thay thế board của signed-in user bằng JSON đã validate.
+  - [x] Chỉ thêm targeted endpoints nếu chúng làm giảm complexity; mặc định dùng một board read/write API.
+- [x] Yêu cầu session cookie auth cho board routes.
+- [x] Validate board JSON shape tại API boundary.
+- [x] Giữ database access đơn giản và synchronous trừ khi FastAPI stack được chọn thật sự thiên về async.
 
 ### Kiểm thử
 
-- [ ] Backend unit tests cho database initialization.
-- [ ] Backend unit tests cho default user và board creation.
-- [ ] Backend API tests cho `GET /api/board`.
-- [ ] Backend API tests cho `PUT /api/board`.
-- [ ] Backend API tests chứng minh unauthenticated board access trả về `401`.
-- [ ] Backend API tests chứng minh invalid board JSON trả về `422` hoặc `400`.
-- [ ] Backend test chứng minh data persist qua app/database reinitialization dùng temp DB.
+- [x] Backend unit tests cho database initialization.
+- [x] Backend unit tests cho default user và board creation.
+- [x] Backend API tests cho `GET /api/board`.
+- [x] Backend API tests cho `PUT /api/board`.
+- [x] Backend API tests chứng minh unauthenticated board access trả về `401`.
+- [x] Backend API tests chứng minh invalid board JSON trả về `422` hoặc `400`.
+- [x] Backend test chứng minh data persist qua app/database reinitialization dùng temp DB.
 
 ### Tiêu chí thành công
 

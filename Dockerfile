@@ -15,6 +15,7 @@ WORKDIR /app/backend
 ENV PYTHONUNBUFFERED=1
 ENV UV_COMPILE_BYTECODE=1
 ENV UV_LINK_MODE=copy
+ENV PM_DATABASE_PATH=/app/data/pm.sqlite
 
 COPY backend/pyproject.toml ./
 RUN uv sync --no-dev

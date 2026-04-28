@@ -3,6 +3,7 @@ set -euo pipefail
 
 image_name="pm-mvp"
 container_name="pm-mvp"
+volume_name="pm-mvp-data"
 env_args=()
 
 if [ -f ".env" ]; then
@@ -11,6 +12,6 @@ fi
 
 docker build -t "$image_name" .
 docker rm -f "$container_name" >/dev/null 2>&1 || true
-docker run -d --name "$container_name" "${env_args[@]}" -p 8000:8000 "$image_name" >/dev/null
+docker run -d --name "$container_name" "${env_args[@]}" -p 8000:8000 -v "$volume_name:/app/data" "$image_name" >/dev/null
 
 echo "Server running at http://127.0.0.1:8000"

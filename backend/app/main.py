@@ -10,6 +10,8 @@ from app.auth import (
     create_session,
     require_user,
 )
+from app.board import BoardData
+from app.database import connect, get_or_create_board, replace_board
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -49,6 +51,21 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
     @app.get("/api/auth/me")
     def me(username: str = Depends(require_user)) -> dict[str, str]:
         return {"username": username}
+
+    @app.get("/api/board")
+    def get_board(username: str = Depends(require_user)) -> dict:
+        with connect() as connection:
+            board = get_or_create_board(connection, username)
+        return board.model_dump()
+
+    @app.put("/api/board")
+    def put_board(
+        board: BoardData,
+        username: str = Depends(require_user),
+    ) -> dict:
+        with connect() as connection:
+            saved_board = replace_board(connection, username, board)
+        return saved_board.model_dump()
 
     app.mount("/", StaticFiles(directory=static_dir, html=True), name="frontend")
     return app

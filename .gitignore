@@ -129,6 +129,9 @@ celerybeat.pid
 # Environments
 .env
 .venv
+backend/data/
+*.sqlite
+*.sqlite-journal
 env/
 venv/
 ENV/

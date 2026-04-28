@@ -22,6 +22,8 @@ Linux:
 
 Ứng dụng chạy tại `http://127.0.0.1:8000`.
 
+Dữ liệu SQLite được lưu trong Docker volume `pm-mvp-data`.
+
 Đăng nhập MVP:
 
 - Username: `user`
