@@ -32,7 +32,7 @@ describe("AI API client", () => {
       })
     );
 
-    await expect(sendAiChatMessage("Create a card")).resolves.toEqual({
+    await expect(sendAiChatMessage("Create a card", 7)).resolves.toEqual({
       message: "Created the card.",
       board: testBoard,
       changeSummary: "Added AI card.",
@@ -42,7 +42,7 @@ describe("AI API client", () => {
       expect.objectContaining({
         method: "POST",
         credentials: "include",
-        body: JSON.stringify({ message: "Create a card" }),
+        body: JSON.stringify({ message: "Create a card", boardId: 7 }),
       })
     );
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -15,13 +15,23 @@ import { AiChatSidebar } from "@/components/AiChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { sendAiChatMessage } from "@/lib/aiApi";
-import { getBoard, updateBoard } from "@/lib/boardApi";
+import {
+  createBoard,
+  getBoardById,
+  listBoards,
+  updateBoardById,
+  type BoardSummary,
+} from "@/lib/boardApi";
 import { createId, moveCard, type BoardData } from "@/lib/kanban";
 
 export const KanbanBoard = () => {
   const [board, setBoard] = useState<BoardData | null>(null);
+  const [boards, setBoards] = useState<BoardSummary[]>([]);
+  const [selectedBoardId, setSelectedBoardId] = useState<number | null>(null);
+  const [newBoardTitle, setNewBoardTitle] = useState("");
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [isLoadingBoard, setIsLoadingBoard] = useState(true);
+  const [isCreatingBoard, setIsCreatingBoard] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -34,9 +44,16 @@ export const KanbanBoard = () => {
   useEffect(() => {
     let isActive = true;
 
-    getBoard()
-      .then((loadedBoard) => {
+    listBoards()
+      .then(async (loadedBoards) => {
+        const firstBoard = loadedBoards[0];
+        if (!firstBoard) {
+          throw new Error("No boards available");
+        }
+        const loadedBoard = await getBoardById(firstBoard.id);
         if (isActive) {
+          setBoards(loadedBoards);
+          setSelectedBoardId(firstBoard.id);
           setBoard(loadedBoard);
           setLoadError(null);
         }
@@ -67,11 +84,55 @@ export const KanbanBoard = () => {
 
       const nextBoard = updater(currentBoard);
       setSaveError(null);
-      void updateBoard(nextBoard).catch(() => {
-        setSaveError("Unable to save board.");
-      });
+      if (selectedBoardId) {
+        void updateBoardById(selectedBoardId, nextBoard).catch(() => {
+          setSaveError("Unable to save board.");
+        });
+      }
       return nextBoard;
     });
+  };
+
+  const handleSelectBoard = async (boardId: number) => {
+    setIsLoadingBoard(true);
+    try {
+      const loadedBoard = await getBoardById(boardId);
+      setSelectedBoardId(boardId);
+      setBoard(loadedBoard);
+      setLoadError(null);
+    } catch {
+      setLoadError("Unable to load board.");
+    } finally {
+      setIsLoadingBoard(false);
+    }
+  };
+
+  const handleCreateBoard = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = newBoardTitle.trim();
+    if (!title) {
+      return;
+    }
+    setIsCreatingBoard(true);
+    try {
+      const createdBoard = await createBoard(title);
+      setBoards((currentBoards) => [
+        ...currentBoards,
+        {
+          id: createdBoard.id,
+          title: createdBoard.title,
+          cardCount: Object.keys(createdBoard.cards).length,
+        },
+      ]);
+      setSelectedBoardId(createdBoard.id);
+      setBoard(createdBoard);
+      setNewBoardTitle("");
+      setLoadError(null);
+    } catch {
+      setSaveError("Unable to create board.");
+    } finally {
+      setIsCreatingBoard(false);
+    }
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -171,23 +232,20 @@ export const KanbanBoard = () => {
   }
 
   return (
-    <div className="relative overflow-hidden">
-      <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
-      <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
-
+    <div className="relative overflow-hidden bg-[var(--background)]">
       <main className="relative mx-auto flex min-h-screen max-w-[1500px] flex-col gap-10 px-6 pb-16 pt-12">
-        <header className="flex flex-col gap-6 rounded-[32px] border border-[var(--stroke)] bg-white/80 p-8 shadow-[var(--shadow)] backdrop-blur">
+        <header className="flex flex-col gap-6 rounded-3xl border border-[var(--stroke)] bg-white p-8 shadow-[var(--shadow)]">
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.35em] text-[var(--gray-text)]">
-                Single Board Kanban
+                Multi-board Kanban
               </p>
               <h1 className="mt-3 font-display text-4xl font-semibold text-[var(--navy-dark)]">
                 Kanban Studio
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--gray-text)]">
-                Keep momentum visible. Rename columns, drag cards between stages,
-                and capture quick notes without getting buried in settings.
+                Manage separate project boards, keep team access local, and use AI
+                to update the selected board without leaving the workflow.
               </p>
             </div>
             <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
@@ -195,9 +253,51 @@ export const KanbanBoard = () => {
                 Focus
               </p>
               <p className="mt-2 text-lg font-semibold text-[var(--primary-blue)]">
-                One board. {board.columns.length} columns. Zero clutter.
+                {boards.length} boards. {board.columns.length} columns selected.
               </p>
             </div>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-[minmax(220px,320px)_minmax(280px,420px)]">
+            <label className="block">
+              <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+                Board
+              </span>
+              <select
+                aria-label="Project board"
+                value={selectedBoardId ?? ""}
+                onChange={(event) => void handleSelectBoard(Number(event.target.value))}
+                className="mt-2 w-full rounded-xl border border-[var(--stroke)] bg-white px-4 py-3 text-sm font-semibold text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+              >
+                {boards.map((boardSummary) => (
+                  <option key={boardSummary.id} value={boardSummary.id}>
+                    {boardSummary.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <form
+              onSubmit={handleCreateBoard}
+              className="flex flex-col gap-2 sm:flex-row sm:items-end"
+            >
+              <label className="block flex-1">
+                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+                  New board
+                </span>
+                <input
+                  value={newBoardTitle}
+                  onChange={(event) => setNewBoardTitle(event.target.value)}
+                  placeholder="New board name"
+                  className="mt-2 w-full rounded-xl border border-[var(--stroke)] px-4 py-3 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={isCreatingBoard}
+                className="rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {isCreatingBoard ? "Creating" : "Create board"}
+              </button>
+            </form>
           </div>
           {saveError && (
             <p className="text-sm font-semibold text-[var(--secondary-purple)]">
@@ -246,7 +346,7 @@ export const KanbanBoard = () => {
             </DragOverlay>
           </DndContext>
           <AiChatSidebar
-            onSendMessage={sendAiChatMessage}
+            onSendMessage={(message) => sendAiChatMessage(message, selectedBoardId)}
             onBoardUpdate={setBoard}
           />
         </div>

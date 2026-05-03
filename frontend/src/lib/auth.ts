@@ -1,5 +1,7 @@
 export type User = {
   username: string;
+  displayName: string;
+  isAdmin: boolean;
 };
 
 const requestJson = async <T>(path: string, init?: RequestInit): Promise<T> => {
@@ -30,4 +32,16 @@ export const login = (username: string, password: string) =>
 export const logout = () =>
   requestJson<{ status: string }>("/api/auth/logout", {
     method: "POST",
+  });
+
+export const listUsers = () => requestJson<User[]>("/api/users");
+
+export const createUser = (
+  username: string,
+  password: string,
+  displayName: string
+) =>
+  requestJson<User>("/api/users", {
+    method: "POST",
+    body: JSON.stringify({ username, password, displayName }),
   });

@@ -201,6 +201,43 @@ def test_ai_chat_persists_valid_moved_card_update(tmp_path, monkeypatch):
     assert client.get("/api/board").json() == board_with_moved_card()
 
 
+def test_ai_chat_updates_the_selected_board_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("PM_DATABASE_PATH", str(tmp_path / "pm.sqlite"))
+    fake_ai = FakeAiClient(
+        json.dumps(
+            {
+                "message": "Created the card.",
+                "updated_board": board_with_created_card(),
+                "change_summary": "Added card-2 to Backlog.",
+            }
+        )
+    )
+    monkeypatch.setattr("app.main.get_ai_client", lambda: fake_ai)
+    client = TestClient(create_app(static_dir=tmp_path))
+    sign_in(client)
+    first_board_id = client.post("/api/boards", json={"title": "First"}).json()["id"]
+    second_board_id = client.post("/api/boards", json={"title": "Second"}).json()["id"]
+    client.put(f"/api/boards/{first_board_id}", json=board_payload())
+    client.put(f"/api/boards/{second_board_id}", json=board_payload())
+
+    response = client.post(
+        "/api/ai/chat",
+        json={
+            "message": "Create a release notes card in Backlog",
+            "boardId": second_board_id,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["board"] == board_with_created_card()
+    assert client.get(f"/api/boards/{second_board_id}").json()["cards"] == (
+        board_with_created_card()["cards"]
+    )
+    assert client.get(f"/api/boards/{first_board_id}").json()["cards"] == (
+        board_payload()["cards"]
+    )
+
+
 def test_ai_chat_rejects_invalid_board_update_without_overwriting_saved_board(
     tmp_path, monkeypatch
 ):

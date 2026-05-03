@@ -7,7 +7,8 @@ export type AiChatResponse = {
 };
 
 export const sendAiChatMessage = async (
-  message: string
+  message: string,
+  boardId?: number | null
 ): Promise<AiChatResponse> => {
   const response = await fetch("/api/ai/chat", {
     method: "POST",
@@ -15,7 +16,7 @@ export const sendAiChatMessage = async (
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(boardId ? { message, boardId } : { message }),
   });
 
   if (!response.ok) {

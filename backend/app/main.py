@@ -1,3 +1,4 @@
+from contextlib import closing
 from pathlib import Path
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
@@ -13,14 +14,26 @@ from app.ai_chat import (
 )
 from app.ai_client import AiProviderError, get_ai_client
 from app.auth import (
+    CreateUserRequest,
     SESSION_COOKIE,
     LoginRequest,
     clear_session,
     create_session,
     require_user,
 )
-from app.board import BoardData
-from app.database import connect, get_or_create_board, replace_board
+from app.board import BoardCreateRequest, BoardData
+from app.database import (
+    connect,
+    create_board,
+    create_user,
+    get_board_by_id,
+    get_or_create_board,
+    get_user_by_credentials,
+    list_boards,
+    list_users,
+    replace_board,
+    replace_board_by_id,
+)
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -39,8 +52,14 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
         return {"message": "hello from FastAPI"}
 
     @app.post("/api/auth/login")
-    def login(request: LoginRequest, response: Response) -> dict[str, str]:
-        if request.username != "user" or request.password != "password":
+    def login(request: LoginRequest, response: Response) -> dict:
+        with closing(connect()) as connection:
+            user = get_user_by_credentials(
+                connection,
+                request.username,
+                request.password,
+            )
+        if user is None:
             raise HTTPException(status_code=401, detail="Invalid credentials")
         token = create_session(request.username)
         response.set_cookie(
@@ -50,7 +69,7 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
             samesite="lax",
             path="/",
         )
-        return {"username": request.username}
+        return user.model_dump(by_alias=True)
 
     @app.post("/api/auth/logout")
     def logout(response: Response, pm_session: str | None = Cookie(default=None)) -> dict[str, str]:
@@ -58,12 +77,38 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/api/auth/me")
-    def me(username: str = Depends(require_user)) -> dict[str, str]:
-        return {"username": username}
+    def me(username: str = Depends(require_user)) -> dict:
+        with closing(connect()) as connection:
+            users = list_users(connection)
+        user = next(user for user in users if user.username == username)
+        return user.model_dump(by_alias=True)
+
+    @app.get("/api/users")
+    def get_users(username: str = Depends(require_user)) -> list[dict]:
+        with closing(connect()) as connection:
+            users = list_users(connection)
+        return [user.model_dump(by_alias=True) for user in users]
+
+    @app.post("/api/users")
+    def post_user(
+        request: CreateUserRequest,
+        username: str = Depends(require_user),
+    ) -> dict:
+        try:
+            with closing(connect()) as connection:
+                user = create_user(
+                    connection,
+                    request.username,
+                    request.password,
+                    request.display_name,
+                )
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail="Username already exists") from error
+        return user.model_dump(by_alias=True)
 
     @app.get("/api/board")
     def get_board(username: str = Depends(require_user)) -> dict:
-        with connect() as connection:
+        with closing(connect()) as connection:
             board = get_or_create_board(connection, username)
         return board.model_dump()
 
@@ -72,8 +117,47 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
         board: BoardData,
         username: str = Depends(require_user),
     ) -> dict:
-        with connect() as connection:
+        with closing(connect()) as connection:
             saved_board = replace_board(connection, username, board)
+        return saved_board.model_dump()
+
+    @app.get("/api/boards")
+    def get_boards(username: str = Depends(require_user)) -> list[dict]:
+        with closing(connect()) as connection:
+            boards = list_boards(connection, username)
+        return [board.model_dump(by_alias=True) for board in boards]
+
+    @app.post("/api/boards")
+    def post_board(
+        request: BoardCreateRequest,
+        username: str = Depends(require_user),
+    ) -> dict:
+        with closing(connect()) as connection:
+            board = create_board(connection, username, request.title)
+        return board.model_dump()
+
+    @app.get("/api/boards/{board_id}")
+    def get_named_board(
+        board_id: int,
+        username: str = Depends(require_user),
+    ) -> dict:
+        with closing(connect()) as connection:
+            board = get_board_by_id(connection, username, board_id)
+        if board is None:
+            raise HTTPException(status_code=404, detail="Board not found")
+        return board.model_dump()
+
+    @app.put("/api/boards/{board_id}")
+    def put_named_board(
+        board_id: int,
+        board: BoardData,
+        username: str = Depends(require_user),
+    ) -> dict:
+        try:
+            with closing(connect()) as connection:
+                saved_board = replace_board_by_id(connection, username, board_id, board)
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail="Board not found") from error
         return saved_board.model_dump()
 
     @app.post("/api/ai/chat")
@@ -81,8 +165,16 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
         request: AiChatRequest,
         username: str = Depends(require_user),
     ) -> dict:
-        with connect() as connection:
-            current_board = get_or_create_board(connection, username)
+        with closing(connect()) as connection:
+            if request.board_id is None:
+                current_board = get_or_create_board(connection, username)
+            else:
+                selected_board = get_board_by_id(connection, username, request.board_id)
+                if selected_board is None:
+                    raise HTTPException(status_code=404, detail="Board not found")
+                current_board = BoardData.model_validate(
+                    selected_board.model_dump(exclude={"id", "title"})
+                )
 
         prompt = build_ai_prompt(
             board=current_board,
@@ -96,8 +188,20 @@ def create_app(static_dir: Path = STATIC_DIR) -> FastAPI:
 
         saved_board = None
         if ai_response.updated_board is not None:
-            with connect() as connection:
-                saved_board = replace_board(connection, username, ai_response.updated_board)
+            with closing(connect()) as connection:
+                if request.board_id is None:
+                    saved_board = replace_board(
+                        connection,
+                        username,
+                        ai_response.updated_board,
+                    )
+                else:
+                    saved_board = replace_board_by_id(
+                        connection,
+                        username,
+                        request.board_id,
+                        ai_response.updated_board,
+                    )
 
         append_chat_exchange(username, request.message, ai_response.message)
         response = AiChatApiResponse(

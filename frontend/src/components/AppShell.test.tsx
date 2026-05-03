@@ -10,8 +10,20 @@ const jsonResponse = (body: unknown, status = 200) =>
 
 const emptyResponse = (status: number) => new Response(null, { status });
 
+const userResponse = () =>
+  jsonResponse({
+    username: "user",
+    displayName: "Project Admin",
+    isAdmin: true,
+  });
+
+const boardSummariesResponse = () =>
+  jsonResponse([{ id: 1, title: "Project Board", cardCount: 0 }]);
+
 const boardResponse = () =>
   jsonResponse({
+    id: 1,
+    title: "Project Board",
     columns: [{ id: "col-test", title: "Test", cardIds: [] }],
     cards: {},
   });
@@ -34,7 +46,8 @@ describe("AppShell", () => {
     const fetchMock = vi
       .spyOn(global, "fetch")
       .mockResolvedValueOnce(emptyResponse(401))
-      .mockResolvedValueOnce(jsonResponse({ username: "user" }))
+      .mockResolvedValueOnce(userResponse())
+      .mockResolvedValueOnce(boardSummariesResponse())
       .mockResolvedValueOnce(boardResponse());
 
     render(<AppShell />);
@@ -50,6 +63,53 @@ describe("AppShell", () => {
       expect.objectContaining({
         method: "POST",
         credentials: "include",
+      })
+    );
+  });
+
+  it("opens team management and creates a new user", async () => {
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValueOnce(userResponse())
+      .mockResolvedValueOnce(boardSummariesResponse())
+      .mockResolvedValueOnce(boardResponse())
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            username: "user",
+            displayName: "Project Admin",
+            isAdmin: true,
+          },
+        ])
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          username: "ada",
+          displayName: "Ada Lovelace",
+          isAdmin: false,
+        })
+      );
+
+    render(<AppShell />);
+
+    await screen.findByRole("heading", { name: "Kanban Studio" });
+    await userEvent.click(screen.getByRole("button", { name: /team/i }));
+    await userEvent.type(await screen.findByLabelText("New username"), "ada");
+    await userEvent.type(screen.getByLabelText("New password"), "lovelace");
+    await userEvent.type(screen.getByLabelText("Display name"), "Ada Lovelace");
+    await userEvent.click(screen.getByRole("button", { name: /create user/i }));
+
+    expect(await screen.findByText("Ada Lovelace")).toBeVisible();
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/users",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify({
+          username: "ada",
+          password: "lovelace",
+          displayName: "Ada Lovelace",
+        }),
       })
     );
   });
@@ -71,7 +131,8 @@ describe("AppShell", () => {
 
   it("logs out and returns to the login screen", async () => {
     vi.spyOn(global, "fetch")
-      .mockResolvedValueOnce(jsonResponse({ username: "user" }))
+      .mockResolvedValueOnce(userResponse())
+      .mockResolvedValueOnce(boardSummariesResponse())
       .mockResolvedValueOnce(boardResponse())
       .mockResolvedValueOnce(jsonResponse({ status: "ok" }));
 

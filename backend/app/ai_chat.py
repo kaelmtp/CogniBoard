@@ -16,7 +16,10 @@ class ChatMessage(BaseModel):
 
 
 class AiChatRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     message: str = Field(min_length=1)
+    board_id: int | None = Field(default=None, alias="boardId")
 
 
 class StructuredAiResponse(BaseModel):

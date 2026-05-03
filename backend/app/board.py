@@ -1,4 +1,4 @@
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 
 class Card(BaseModel):
@@ -44,6 +44,21 @@ class BoardData(BaseModel):
             raise ValueError("Column card ids must match stored cards")
 
         return self
+
+
+class BoardCreateRequest(BaseModel):
+    title: str = Field(default="Project Board", min_length=1)
+
+
+class BoardSummary(BaseModel):
+    id: int
+    title: str
+    card_count: int = Field(alias="cardCount")
+
+
+class BoardRecord(BoardData):
+    id: int
+    title: str
 
 
 DEFAULT_BOARD = BoardData(

@@ -71,6 +71,49 @@ const mockBoardApi = async (page: Page) => {
   }
 
   let board = defaultBoard();
+  const boardId = 1;
+  const boardTitle = "Project Board";
+  const boardRecord = () => ({ id: boardId, title: boardTitle, ...board });
+
+  await page.route("**/api/boards", async (route) => {
+    if (route.request().method() === "POST") {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(boardRecord()),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          id: boardId,
+          title: boardTitle,
+          cardCount: Object.keys(board.cards).length,
+        },
+      ]),
+    });
+  });
+
+  await page.route("**/api/boards/1", async (route) => {
+    if (route.request().method() === "PUT") {
+      board = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(board),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(boardRecord()),
+    });
+  });
+
   await page.route("**/api/board", async (route) => {
     if (route.request().method() === "PUT") {
       board = route.request().postDataJSON();
@@ -85,7 +128,14 @@ const mockBoardApi = async (page: Page) => {
 
 const resetBoard = async (page: Page) => {
   await page.evaluate(async (board) => {
-    const response = await fetch("/api/board", {
+    const boardsResponse = await fetch("/api/boards", {
+      credentials: "include",
+    });
+    if (!boardsResponse.ok) {
+      throw new Error("Unable to load boards.");
+    }
+    const boards = await boardsResponse.json();
+    const response = await fetch(`/api/boards/${boards[0].id}`, {
       method: "PUT",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -128,7 +178,11 @@ const signIn = async (page: Page) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ username: "user" }),
+        body: JSON.stringify({
+          username: "user",
+          displayName: "Project Admin",
+          isAdmin: true,
+        }),
       });
     });
     await page.route("**/api/auth/login", async (route) => {
@@ -136,7 +190,11 @@ const signIn = async (page: Page) => {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ username: "user" }),
+        body: JSON.stringify({
+          username: "user",
+          displayName: "Project Admin",
+          isAdmin: true,
+        }),
       });
     });
     await page.route("**/api/auth/logout", async (route) => {

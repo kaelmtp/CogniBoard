@@ -1,4 +1,11 @@
-import { getBoard, updateBoard } from "@/lib/boardApi";
+import {
+  createBoard,
+  getBoard,
+  getBoardById,
+  listBoards,
+  updateBoard,
+  updateBoardById,
+} from "@/lib/boardApi";
 import type { BoardData } from "@/lib/kanban";
 
 const testBoard: BoardData = {
@@ -43,6 +50,61 @@ describe("board API client", () => {
     await expect(updateBoard(testBoard)).resolves.toEqual(testBoard);
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/board",
+      expect.objectContaining({
+        method: "PUT",
+        credentials: "include",
+        body: JSON.stringify(testBoard),
+      })
+    );
+  });
+
+  it("lists available boards with session credentials", async () => {
+    const fetchMock = vi.spyOn(global, "fetch").mockResolvedValue(
+      jsonResponse([{ id: 1, title: "Project Board", cardCount: 1 }])
+    );
+
+    await expect(listBoards()).resolves.toEqual([
+      { id: 1, title: "Project Board", cardCount: 1 },
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/boards",
+      expect.objectContaining({ credentials: "include" })
+    );
+  });
+
+  it("creates a named board", async () => {
+    const createdBoard = { id: 2, title: "Launch", ...testBoard };
+    const fetchMock = vi
+      .spyOn(global, "fetch")
+      .mockResolvedValue(jsonResponse(createdBoard));
+
+    await expect(createBoard("Launch")).resolves.toEqual(createdBoard);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/boards",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify({ title: "Launch" }),
+      })
+    );
+  });
+
+  it("loads and updates a selected board by id", async () => {
+    const selectedBoard = { id: 3, title: "Selected", ...testBoard };
+    const fetchMock = vi.spyOn(global, "fetch").mockImplementation(() =>
+      Promise.resolve(jsonResponse(selectedBoard))
+    );
+
+    await expect(getBoardById(3)).resolves.toEqual(selectedBoard);
+    await expect(updateBoardById(3, testBoard)).resolves.toEqual(selectedBoard);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "/api/boards/3",
+      expect.objectContaining({ credentials: "include" })
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/api/boards/3",
       expect.objectContaining({
         method: "PUT",
         credentials: "include",
